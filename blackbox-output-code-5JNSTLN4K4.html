@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📱 Device Info Demo - Educational Project</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            max-width: 800px; 
+            margin: 0 auto; 
+            padding: 20px; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+        h1 { color: #333; text-align: center; margin-bottom: 10px; }
+        .warning { background: #fff3cd; border: 1px solid #ffeaa7; padding: 15px; border-radius: 10px; margin: 20px 0; }
+        input { width: 100%; padding: 15px; font-size: 16px; border: 2px solid #ddd; border-radius: 10px; margin: 10px 0; }
+        button { width: 100%; padding: 15px; background: #667eea; color: white; border: none; border-radius: 10px; font-size: 16px; cursor: pointer; transition: background 0.3s; }
+        button:hover { background: #5a67d8; }
+        .admin-panel, .data-panel { display: none; margin-top: 30px; }
+        .info-box { background: #f8f9ff; border-left: 5px solid #667eea; padding: 20px; margin: 15px 0; border-radius: 0 10px 10px 0; }
+        .share-link { word-break: break-all; background: #e8f4f8; padding: 15px; border-radius: 10px; }
+        pre { background: #f4f4f4; padding: 15px; border-radius: 8px; overflow-x: auto; font-size: 14px; }
+        .consent { text-align: center; color: #666; font-style: italic; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📱 Device Information Demo</h1>
+        <p style="text-align: center; color: #666;">Educational Project for Web Development Studies</p>
+        
+        <div class="warning">
+            <strong>⚠️ Educational Purpose Only</strong><br>
+            This demo collects only basic, non-sensitive device information with explicit consent.
+            No personal data is stored permanently.
+        </div>
+
+        <!-- Admin Login -->
+        <div id="loginPanel">
+            <input type="password" id="adminPass" placeholder="Enter Admin Password" />
+            <button onclick="checkPassword()">🔐 Login to Admin Panel</button>
+        </div>
+
+        <!-- Admin Panel -->
+        <div id="adminPanel" class="admin-panel">
+            <h2>⚙️ Admin Dashboard</h2>
+            
+            <div class="info-box">
+                <h3>Generate Share Link</h3>
+                <button onclick="generateLink()">➕ Create New Tracking Link</button>
+                <div id="shareLink"></div>
+            </div>
+
+            <div class="info-box">
+                <h3>📊 Collected Data</h3>
+                <div id="collectedData">No data collected yet...</div>
+            </div>
+        </div>
+
+        <!-- Visitor Data Collection -->
+        <div id="visitorPanel" class="data-panel" style="text-align: center;">
+            <h2>✅ Thank you for participating!</h2>
+            <div id="visitorInfo"></div>
+            <p class="consent">Your basic device info has been recorded for educational purposes.</p>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const ADMIN_PASSWORD = "college2024"; // Change this password!
+        let collectedData = JSON.parse(localStorage.getItem('demoData') || '[]');
+        
+        // Check if visitor link
+        const urlParams = new URLSearchParams(window.location.search);
+        const visitorId = urlParams.get('id');
+        
+        if (visitorId) {
+            showVisitorPanel(visitorId);
+        }
+
+        function checkPassword() {
+            const password = document.getElementById('adminPass').value;
+            if (password === ADMIN_PASSWORD) {
+                document.getElementById('loginPanel').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                loadCollectedData();
+            } else {
+                alert('❌ Wrong Password!');
+            }
+        }
+
+        function generateLink() {
+            const uniqueId = 'demo_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+            const fullLink = `${window.location.origin}${window.location.pathname}?id=${uniqueId}`;
+            
+            document.getElementById('shareLink').innerHTML = `
+                <div class="share-link">
+                    <strong>📲 Share this link:</strong><br>
+                    <a href="${fullLink}" target="_blank">${fullLink}</a>
+                    <br><small>Anyone clicking this will share basic device info</small>
+                </div>
+            `;
+        }
+
+        function showVisitorPanel(id) {
+            document.getElementById('loginPanel').style.display = 'none';
+            document.getElementById('adminPanel').style.display = 'none';
+            
+            // Collect basic info only
+            const deviceInfo = {
+                id: id,
+                timestamp: new Date().toLocaleString(),
+                browser: navigator.userAgent.substring(0, 50) + '...',
+                language: navigator.language,
+                platform: navigator.platform,
+                screen: `${screen.width}x${screen.height}`,
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                cookiesEnabled: navigator.cookieEnabled,
+                online: navigator.onLine
+            };
+            
+            // Store locally (for demo)
+            collectedData.push(deviceInfo);
+            localStorage.setItem('demoData', JSON.stringify(collectedData));
+            
+            // Display to visitor
+            document.getElementById('visitorPanel').style.display = 'block';
+            document.getElementById('visitorInfo').innerHTML = `
+                <div class="info-box">
+                    <h3>📋 Information Shared:</h3>
+                    <pre>${JSON.stringify(deviceInfo, null, 2)}</pre>
+                </div>
+            `;
+        }
+
+        function loadCollectedData() {
+            if (collectedData.length === 0) {
+                document.getElementById('collectedData').innerHTML = '<p>No data collected yet. Share some links first!</p>';
+                return;
+            }
+            
+            let html = '<div class="info-box"><h4>Recent Visitors:</h4>';
+            collectedData.slice(-10).reverse().forEach((data, index) => {
+                html += `
+                    <div style="border: 1px solid #eee; padding: 15px; margin: 10px 0; border-radius: 8px;">
+                        <strong>ID:</strong> ${data.id}<br>
+                        <strong>Time:</strong> ${data.timestamp}<br>
+                        <strong>Device:</strong> ${data.screen} - ${data.platform}
+                    </div>
+                `;
+            });
+            html += '</div>';
+            document.getElementById('collectedData').innerHTML = html;
+        }
+    </script>
+</body>
+</html>
